@@ -45,6 +45,9 @@ const PAPER_W = 1.86;
 const PAPER_H = 1.09;
 
 /** Turns a state of the simulation into a picture. It never changes the state. */
+/** Nobody hangs a paper up straight. */
+const tilt = (i: number) => ((i * 37) % 5) * 0.008 - 0.016;
+
 export class Scene {
   readonly stage: Stage;
   readonly #parts = new Shapes(4000);
@@ -60,6 +63,7 @@ export class Scene {
   #on = 1;
   #arena = -1;
   #flash: number[] = [];
+  #slide: readonly { x: number; y: number }[] = [];
   #ride = { x: 0, y: 0, zoom: 1 };
   /** Less movement of the camera, for people who feel sick from it. */
   calm = false;
@@ -190,10 +194,10 @@ export class Scene {
         this.#shake = 1;
       } else if (e.t === 'spring') this.#ring(e.x, e.y, 0.9, [1, 0.35, 0.4], 3);
       else if (e.t === 'rule') this.#flash[e.n] = 1;
-      else if (e.t === 'phase' && e.phase === 'end') this.#party(s);
+      else if (e.t === 'phase' && e.phase === 'end') this.#party();
     }
   }
-  #party(s: State) {
+  #party() {
     for (const x of [2, 26])
       for (let i = 0; i < 60; i++)
         this.#burst(
@@ -205,7 +209,6 @@ export class Scene {
           x < 14 ? 1.1 : 2.04,
           0.8,
         );
-    void s;
   }
 
   #prepare(s: State) {
@@ -222,13 +225,21 @@ export class Scene {
         color: INK,
         alpha: 0.35,
       });
-      wall.sheet(x, y, PAPER_W, PAPER_H, PAPER(i), { rough: 0.85 }, ((i * 37) % 5) * 0.008 - 0.016);
+      wall.sheet(x, y, PAPER_W, PAPER_H, PAPER(i), { rough: 0.85 }, tilt(i));
     });
     this.stage.wall(wall);
   }
 
   /** `k` is how far the time is between the last two ticks. */
-  draw(s: State, was: State, k: number, dt: number, outfits: readonly Outfit[]) {
+  draw(
+    s: State,
+    was: State,
+    k: number,
+    dt: number,
+    outfits: readonly Outfit[],
+    slide: readonly { x: number; y: number }[] = [],
+  ) {
+    this.#slide = slide;
     this.#time += dt;
     const time = this.#time;
     const parts = this.#parts;
@@ -243,10 +254,15 @@ export class Scene {
     this.#board(s, on);
     // A rule that has just gone off comes off the wall for a moment
     this.#flash = this.#flash.map((f) => Math.max(0, f - dt * 1.8));
+    solids(parts, s.arena, s.tick + k, time, on);
+    // In front of the ropes: a rule must always be readable
     s.rules.forEach((r, i) => {
       const f = this.#flash[i] ?? 0;
-      if (f <= 0) return;
       const [x, y] = SPOTS[i]!;
+      if (f <= 0) {
+        parts.sheet(x, y, PAPER_W, PAPER_H, PAPER(i), { rough: 0.85 }, tilt(i));
+        return;
+      }
       const z = 1 + 0.14 * Math.sin(Math.min(1, (1 - f) * 3) * Math.PI);
       const c = PLAYER[r.by] ?? WHITE;
       parts.box(x, y, PAPER_W * z + 0.1, PAPER_H * z + 0.1, 0.1, {
@@ -254,10 +270,9 @@ export class Scene {
         glow: f * 2.6,
         alpha: f,
       });
-      parts.sheet(x, y, PAPER_W * z, PAPER_H * z, PAPER(i), { rough: 0.85, glow: f * 0.35 });
+      const look = { rough: 0.85, glow: f * 0.35 };
+      parts.sheet(x, y, PAPER_W * z, PAPER_H * z, PAPER(i), look, tilt(i) * (1 - f));
     });
-
-    solids(parts, s.arena, s.tick + k, time, on);
     this.#things(s, time);
     this.#balls(s, was, k, dt);
     for (let i = 0; i < s.players.length; i++) this.#player(s, was, i, k, dt, outfits[i], on);
@@ -284,6 +299,85 @@ export class Scene {
       hit: this.calm ? 0 : this.#hit,
     };
     this.stage.draw(parts, air, time);
+  }
+
+  /** Everybody next to each other on a bench: the lobby and the results. */
+  crew(seats: readonly (Outfit & { bot?: boolean })[], dt: number, winner: number) {
+    this.#time += dt;
+    const parts = this.#parts;
+    parts.clear();
+    if (this.#arena !== -2) {
+      this.#arena = -2;
+      this.#bits = [];
+      const wall = new Shapes(4000);
+      VIEWS[0]!.wall(wall);
+      this.stage.wall(wall);
+      this.#ink.write([]);
+      this.stage.ink(this.#ink.canvas);
+    }
+    this.#on += (1 - this.#on) * Math.min(1, dt * 5);
+    VIEWS[0]!.lamps(parts, this.#on, this.#time);
+    const y = 6;
+    parts.box(14, 0.4, 14.2, 0.52, 0, { color: rgb('#c98b46'), rough: 0.3, pattern: 4 });
+    parts.box(14, 0.9, 14.2, 0.04, 0, { color: rgb('#ffdca0'), rough: 0.25 });
+    parts.box(14, y - 0.2, 13.4, 0.27, 0.12, { color: INK, rough: 1 });
+    for (const x of [2.2, 9.9, 18.1, 25.8]) {
+      parts.box(x, y - 2.9, 0.2, 2.6, 0.05, { color: INK, rough: 1 });
+      parts.box(x, y - 2.9, 0.13, 2.53, 0.04, { color: rgb('#a3493e'), rough: 0.5 });
+    }
+    parts.box(14, y - 0.2, 13.33, 0.2, 0.08, { color: rgb('#d99c55'), rough: 0.35, pattern: 4 });
+    parts.box(14, y - 0.05, 13.3, 0.05, 0.03, { color: rgb('#ffdca0'), rough: 0.25 });
+    for (let i = 0; i < 4; i++) {
+      const s = seats[i];
+      const x = 3.8 + i * 6.8;
+      if (!s) continue;
+      this.#heroes[i] ??= new Hero();
+      const h = this.#heroes[i]!;
+      h.cheer(i === winner);
+      const color = PLAYER[i]!;
+      const lost = winner >= 0 && i !== winner;
+      const size = i === winner ? 2.9 : 2.6;
+      const face = i < 2 ? 1 : -1;
+      h.draw(
+        parts,
+        {
+          x,
+          y: y + 0.7 * size,
+          vx: 0,
+          vy: 0,
+          up: 1,
+          face,
+          ax: face * (0.8 + Math.sin(this.#time * 0.7 + i) * 0.2),
+          ay: lost ? -0.7 : Math.sin(this.#time * 0.9 + i * 2) * 0.35,
+          ground: true,
+          wall: 0,
+          size,
+          charge: 0,
+          catching: false,
+          stun: false,
+          frozen: false,
+          dash: false,
+          safe: 0,
+          alpha: 1,
+          body: s.body + 1,
+          hat: HATS[s.hat]?.id ?? 'none',
+          color,
+        },
+        dt,
+      );
+    }
+    if (winner >= 0 && Math.random() < dt * 14)
+      this.#burst(
+        1,
+        Math.random() * 28,
+        15.6,
+        2,
+        { kind: 3, color: PLAYER[Math.floor(Math.random() * 4)]!, r: 0.12, life: 5, fall: 5 },
+        -Math.PI / 2,
+        1,
+      );
+    this.#fly(dt);
+    this.stage.draw(parts, { ...airOf(0), haze: 0.03 }, this.#time);
   }
 
   /** The scoreboard: time and points out of lamps with seven segments. */
@@ -446,8 +540,9 @@ export class Scene {
     const hero = this.#heroes[i]!;
     if (p.outAt > 0 || p.back > 0) return;
     const far = Math.abs(p.x - o.x) + Math.abs(p.y - o.y) > 2;
-    const x = far ? p.x : mix(o.x, p.x, k);
-    const y = far ? p.y : mix(o.y, p.y, k);
+    const off = this.#slide[i];
+    const x = (far ? p.x : mix(o.x, p.x, k)) + (off?.x ?? 0);
+    const y = (far ? p.y : mix(o.y, p.y, k)) + (off?.y ?? 0);
     const size =
       (p.giant > 0 ? 1.55 : 1) * (p.tiny > 0 || s.rules.some((r) => r.house === 10) ? 0.62 : 1);
     const color = PLAYER[i]!;
