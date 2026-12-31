@@ -8,10 +8,11 @@ export interface Deeds {
   catches: number;
   rules: number;
 }
-/** A lost match also gives points. Writing rules counts, because that is the loser's half. */
+/** Every match to the end gives points, also without a single hit. Writing rules counts, because that is the loser's half. */
 export const xpFor = (d: Deeds): [label: string, points: number][] =>
   (
     [
+      ['Played to the end', 20],
       ['Match won', d.won ? 100 : 0],
       ['Rounds won', d.points * 20],
       ['Hits', d.hits * 6],
