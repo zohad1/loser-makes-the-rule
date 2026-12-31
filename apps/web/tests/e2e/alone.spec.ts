@@ -2,9 +2,10 @@ import { expect, test } from '@playwright/test';
 import { enter, fast, press, see, until, watch, write } from './hall.ts';
 
 test('a whole match alone: lose, write a rule, get experience and keep it', async ({ context }) => {
-  const page = await enter(context, '/', { goal: 3, bots: 3 });
+  // Only one computer. Then whoever does not win a round has lost it, and has to write.
+  const page = await enter(context, '/', { goal: 3, bots: 1 });
   await press(page, 'Play');
-  await expect(page.locator('.seat .name')).toHaveCount(4);
+  await expect(page.locator('.seat .name')).toHaveCount(2);
   await press(page, 'Blow the whistle');
   await until(page, (s) => s.phase === 'fight');
   await fast(page, 8);
@@ -18,7 +19,6 @@ test('a whole match alone: lose, write a rule, get experience and keep it', asyn
       { timeout: test.info().timeout - 5000, intervals: [60] },
     )
     .toBe('result');
-  // Whoever stands still loses, and so has to write
   expect(mine).toBeGreaterThan(0);
   const xp = await page.evaluate(() => JSON.parse(localStorage['loser-makes-the-rule']).xp);
   expect(xp).toBeGreaterThan(0);
@@ -58,7 +58,9 @@ test('the mouse shoves, throws and catches', async ({ context }) => {
       await page.mouse.down({ button });
       await expect.poll(works, { timeout: 5000 }).toBeGreaterThan(0);
     }).toPass();
-  await page.mouse.move(400, 200);
+  // The key hints must not catch the click
+  const hints = (await page.locator('.hints').boundingBox())!;
+  await page.mouse.move(hints.x + hints.width / 2, hints.y + hints.height / 2);
   // Without a ball it is a shove, with one it is the start of a throw
   await hold('left', async () => (await most('shoveWait')) + (await most('charge')));
   // The left button stays down

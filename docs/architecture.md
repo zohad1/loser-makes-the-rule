@@ -63,4 +63,4 @@ Every 60 ticks the browsers compare a hash of the state. If it differs, the gues
 
 - `packages/sim/tests`: whole matches by computers, the same bits from the same presses, and all 390 sentences.
 - `packages/net/tests`: an invented network with delay, jitter and loss, a sleeping laptop, a spoiled state, and rooms.
-- `apps/web/tests/e2e`: ten matches in Chrome.
+- `apps/web/tests/e2e`: eleven tests in Chrome. `SLOW=600` imitates a machine that needs 0.6 seconds per picture.
