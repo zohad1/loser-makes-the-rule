@@ -92,6 +92,17 @@ const BOT_NAMES = ['Coach', 'Bibs', 'Shuttle', 'Skip', 'Medley', 'Racket'];
 const { VITE_SUPABASE_URL: URL_, VITE_SUPABASE_KEY: KEY_ } = import.meta.env;
 export const online = !!(URL_ && KEY_);
 
+let warm = false;
+/**
+ * The first connection of a page needs half a second to start and stops everything meanwhile.
+ * So it starts when somebody opens the door, and not when a friend comes in.
+ */
+function warmUp() {
+  if (warm) return;
+  warm = true;
+  setTimeout(() => new RTCPeerConnection().close(), 50);
+}
+
 /** A meeting point that is opened only when somebody is invited. */
 class LateSignal implements Signal {
   ready = Promise.resolve();
@@ -166,6 +177,9 @@ export class Game {
       addEventListener(t, () => this.sound.wake(), { capture: true });
     addEventListener('pagehide', () => this.#room?.close());
     this.#demo();
+  }
+  #run() {
+    this.#last = performance.now();
     const frame = (now: number) => {
       requestAnimationFrame(frame);
       this.#frame(now, true);
@@ -179,7 +193,13 @@ export class Game {
   }
   static async create(canvas: HTMLCanvasElement) {
     await Ink.fonts();
-    return new Game(canvas);
+    const game = new Game(canvas);
+    await game.scene.stage.ready();
+    // The driver finishes its work in the first picture. Behind the loading screen nobody minds.
+    game.#frame(performance.now(), true);
+    game.scene.stage.gl.finish();
+    game.#run();
+    return game;
   }
 
   // ---- For the interface ------------------------------------------------------------------
@@ -361,6 +381,7 @@ export class Game {
   async invite() {
     if (this.view.code || this.view.busy || !this.#signal) return;
     this.#set({ busy: 'Opening the door', error: '' });
+    warmUp();
     try {
       const code = newCode();
       await this.#signal.connect(this.#meet(code));
@@ -380,6 +401,7 @@ export class Game {
     }
     this.#leave();
     this.#set({ busy: 'Looking for the hall', error: '' });
+    warmUp();
     const { arena, goal, grade, daily } = save;
     const settings = { arena, goal, grade, daily };
     const room = new Room({

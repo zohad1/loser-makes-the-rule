@@ -10,11 +10,46 @@
     />
     <title>Loser Makes the Rule</title>
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <style>
+      body {
+        margin: 0;
+        background: #0d0a10;
+      }
+      .boot {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        color: #f7f2e4;
+        font: 700 18px 'Arial Narrow', sans-serif;
+      }
+      .boot svg {
+        width: 72px;
+        animation: bounce 0.42s cubic-bezier(0.3, 0, 0.6, 1) infinite alternate;
+      }
+      @keyframes bounce {
+        from {
+          transform: translateY(-60px) rotate(-30deg);
+        }
+        to {
+          transform: rotate(30deg) scale(1.08, 0.9);
+        }
+      }
+    </style>
   </head>
   <body>
     <div id="stage">
       <canvas></canvas>
-      <div id="root"></div>
+      <div id="root">
+        <div class="boot">
+          <svg viewBox="-34 -34 68 68" aria-hidden="true">
+            <circle r="30" fill="#ff4d2e" stroke="#17121c" stroke-width="5" />
+            <path d="M-26 -11q26 14 52 0M-26 11q26-14 52 0" fill="none" stroke="#fff1dc" stroke-width="4" />
+          </svg>
+          <p>Pumping up the balls</p>
+        </div>
+      </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
