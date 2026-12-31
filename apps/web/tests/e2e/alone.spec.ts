@@ -45,6 +45,31 @@ test('two people at one keyboard have one half each', async ({ context }) => {
   await expect.poll(async () => (await at())[1]! - b!, { intervals: [50] }).toBeLessThan(-1);
 });
 
+test('thumbs on a phone run, jump and throw', async ({ browser }) => {
+  const phone = { width: 844, height: 390 };
+  const context = await browser.newContext({ viewport: phone, hasTouch: true, isMobile: true });
+  const page = await enter(context, '/', { bots: 1 });
+  await page.getByRole('button', { name: 'Play', exact: true }).tap();
+  await page.getByRole('button', { name: 'Blow the whistle' }).tap();
+  await until(page, (s) => s.phase === 'fight');
+  const cdp = await context.newCDPSession(page);
+  const me = () => page.evaluate(() => ({ ...window.game.state!.players[0]! }));
+  const finger = async (type: string, on: string, dx = 0) => {
+    const box = (await page.locator(on).boundingBox())!;
+    const touchPoints =
+      type === 'touchEnd' ? [] : [{ x: box.x + box.width * (0.5 + dx), y: box.y + box.height / 2 }];
+    await cdp.send('Input.dispatchTouchEvent', { type: type as 'touchStart', touchPoints });
+  };
+  const from = (await me()).x;
+  await finger('touchStart', '.stick', 0.45);
+  await expect.poll(async () => (await me()).x - from, { intervals: [50] }).toBeGreaterThan(1);
+  await finger('touchEnd', '.stick');
+  await finger('touchStart', '.jump');
+  await expect.poll(async () => (await me()).vy, { intervals: [16] }).toBeGreaterThan(1);
+  await finger('touchEnd', '.jump');
+  await context.close();
+});
+
 test('a gamepad is enough to start, to play and to stop', async ({ context }) => {
   await context.addInitScript(() => {
     const pad = {

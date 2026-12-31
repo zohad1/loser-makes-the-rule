@@ -1,5 +1,6 @@
 import { CATCH, FIRE, SKILL, UP } from '@loser/sim';
 import { type PointerEvent, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { Game, MatchView, View } from '../game/game.ts';
 import { hintsFor } from '../game/pads.ts';
 import { save } from '../game/save.ts';
@@ -173,7 +174,8 @@ function Touch({ game }: { game: Game }) {
       t.buttons &= ~bit;
     },
   });
-  return (
+  // On the whole screen: a phone has empty stripes beside the hall for the thumbs
+  return createPortal(
     <div className="touch">
       <div
         ref={stick}
@@ -210,7 +212,8 @@ function Touch({ game }: { game: Game }) {
       >
         <i style={{ translate: `${aim.x * 70}% ${aim.y * 70}%` }}>Throw</i>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

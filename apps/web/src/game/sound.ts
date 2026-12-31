@@ -30,6 +30,8 @@ export class Sound {
     press.ratio.value = 5;
     press.connect(ctx.destination);
     this.#out = ctx.createGain();
+    // Measured in a match: -28 dB without this, and other games on the web are at about -20
+    this.#out.gain.value = 2.2;
     this.#out.connect(press);
     this.#fx = ctx.createGain();
     this.#fx.connect(this.#out);

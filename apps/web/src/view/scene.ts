@@ -414,8 +414,8 @@ export class Scene {
       [0, -h, true],
     ];
     seg.forEach(([dx, dy, flat], i) => {
-      const lit = (on >> i) & 1;
-      const l = { color: lit ? color : rgb('#3a3541'), glow: lit ? glow : 0, rough: 0.5 };
+      if (!((on >> i) & 1)) return;
+      const l = { color, glow, rough: 0.5 };
       const a = flat ? w * 0.72 : 0;
       const b = flat ? 0 : (h / 2) * 0.62;
       this.#parts.limb(x + dx - a, y + dy - b, x + dx + a, y + dy + b, g, g, l);

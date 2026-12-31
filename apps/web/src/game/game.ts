@@ -145,6 +145,7 @@ export class Game {
   speed = 1;
   /** Smooth measurements in a row, and the best step that is not too much. */
   #calm = 0;
+  #bad = 0;
   #top = 2;
   #mic?: MediaStream;
   readonly #voices = new Map<string, HTMLAudioElement>();
@@ -766,10 +767,14 @@ export class Game {
     const order: Quality[] = ['low', 'medium', 'high'];
     const at = order.indexOf(this.#quality);
     let to = at;
-    if (mid > 19.5 || slow > 30) {
+    const bad = mid > 19.5 || slow > 30;
+    // One slow moment can be the fault of another program
+    this.#bad = bad ? this.#bad + 1 : 0;
+    if (this.#bad > 1) {
+      this.#bad = 0;
       to = Math.max(0, at - 1);
       this.#top = Math.min(this.#top, to);
-    } else if (++this.#calm > 3 && at < this.#top) to = at + 1;
+    } else if (!bad && ++this.#calm > 3 && at < this.#top) to = at + 1;
     if (to === at) return;
     this.#calm = 0;
     this.#quality = order[to]!;
