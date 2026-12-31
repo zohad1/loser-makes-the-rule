@@ -7,6 +7,8 @@
 
 ![The title in strips of court tape over a school sports hall, where balls with arms and legs play dodgeball](docs/images/title.webp)
 
+**[Play it](https://loser-makes-the-rule.vercel.app)** in Chrome or Edge. To play together, press **Invite friends** and send the link.
+
 ## A round
 
 1. **Throw balls.** Hold longer, and the ball flies faster. Three hits and you are out.
