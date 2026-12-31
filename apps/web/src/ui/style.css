@@ -74,9 +74,12 @@ body {
 .ui.lobby {
   pointer-events: none;
 }
-.ui.match > *,
-.ui.lobby > * {
+:where(.ui.match, .ui.lobby) > * {
   pointer-events: auto;
+}
+/* Messages are only for reading. Whoever clicks there means the hall or the sheet behind. */
+.ui > :is(.announce, .late, .waiting, .point, .note, .hints) {
+  pointer-events: none;
 }
 button,
 input {
@@ -633,6 +636,10 @@ ol {
   white-space: nowrap;
   pointer-events: none;
   animation: pop 0.3s cubic-bezier(0.2, 1.8, 0.4, 1) both;
+}
+.point.above {
+  top: 9%;
+  font-size: 3.4em;
 }
 .point.end {
   font-size: 6.4em;

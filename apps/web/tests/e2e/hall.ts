@@ -56,18 +56,20 @@ export const see = (page: Page) =>
   });
 
 /**
- * Writes a rule if this page has to. `calm` does it at normal speed, because slow machines need the
- * time. Only for playing alone: two pages must keep the same speed.
+ * Writes a rule if this page has to. `calm` slows the match down for it, because slow machines need
+ * the time. Only for playing alone: two pages must keep the same speed.
  */
 export async function write(page: Page, calm = false) {
   const slips = page.locator('.writer .slip');
   if (!(await slips.count())) return false;
+  // One click may take four seconds on a machine without a graphics chip
+  const timeout = calm ? 15_000 : 4000;
   const speed = await page.evaluate(() => window.game.speed);
-  if (calm) await fast(page, 1);
+  if (calm) await fast(page, 0.2);
   try {
-    await slips.nth(1).click({ timeout: 4000 });
-    await slips.nth(4).click({ timeout: 4000 });
-    await page.getByRole('button', { name: 'Stick it on the wall' }).click({ timeout: 4000 });
+    await slips.nth(1).click({ timeout });
+    await slips.nth(4).click({ timeout });
+    await page.getByRole('button', { name: 'Stick it on the wall' }).click({ timeout });
     return true;
   } catch {
     // Too late: the time was over

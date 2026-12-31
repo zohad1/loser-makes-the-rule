@@ -11,6 +11,8 @@ test('levels take longer and longer, and everything can be unlocked', () => {
 test('a lost match also gives points', () => {
   const lost = xpFor({ won: false, points: 1, hits: 6, catches: 1, rules: 4 });
   expect(lost.reduce((n, [, p]) => n + p, 0)).toBeGreaterThan(60);
+  const nothing = xpFor({ won: false, points: 0, hits: 0, catches: 0, rules: 0 });
+  expect(nothing).toEqual([['Played to the end', 20]]);
 });
 
 test('a choice becomes a sentence', () => {
