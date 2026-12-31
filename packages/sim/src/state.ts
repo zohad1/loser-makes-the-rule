@@ -153,6 +153,8 @@ export interface Setup {
   arena: number;
   skills: number[];
   goal?: number;
+  /** Rules that hang on the wall from the start. */
+  wall?: Rule[];
 }
 
 export const newPlayer = (skill: number): Player => ({
@@ -209,7 +211,7 @@ export function create(o: Setup): State {
     players: o.skills.map(newPlayer),
     balls: [],
     things: [],
-    rules: [],
+    rules: (o.wall ?? []).map((r) => ({ ...r })),
     waits: [],
     writer: -1,
     hand: null,

@@ -1,3 +1,4 @@
+import { HOUSES, type Rule } from './rules.ts';
 import type { SkillId } from './state.ts';
 
 export interface Deeds {
@@ -25,6 +26,12 @@ export function levelOf(xp: number) {
   let rest = xp;
   while (rest >= needed(level) && level < 50) rest -= needed(level++);
   return { level, rest, next: needed(level) };
+}
+
+/** The same house rule for everybody in the world, a new one every day. */
+export function ruleOfTheDay(date: Date): Rule {
+  const day = Math.floor(date.getTime() / 86_400_000);
+  return { house: (day * 7) % HOUSES.length, when: -1, what: -1, by: -1, round: 0 };
 }
 
 export interface Skill {
