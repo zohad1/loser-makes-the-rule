@@ -47,6 +47,17 @@ test('a friend comes in with a link, and both see the same match', async ({ cont
   expect(b.points).toEqual(a.points);
 });
 
+test('the host stops the match, and everybody is back on the bench', async ({ context }) => {
+  const { host, guest } = await together(context);
+  await press(host, 'Blow the whistle');
+  await until(guest, (s) => s.phase === 'fight');
+  await press(host, 'Pause');
+  await press(host, 'Stop the match for everybody');
+  await Promise.all([host, guest].map((p) => until(p, (s) => s.screen === 'lobby')));
+  await press(host, 'Blow the whistle');
+  await Promise.all([host, guest].map((p) => until(p, (s) => s.phase === 'fight')));
+});
+
 test('the computer plays on for a friend who leaves', async ({ context }) => {
   const { host, guest } = await together(context);
   await press(host, 'Blow the whistle');

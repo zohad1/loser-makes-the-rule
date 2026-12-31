@@ -7,7 +7,7 @@ test('a whole match alone: lose, write a rule, get experience and keep it', asyn
   await expect(page.locator('.seat .name')).toHaveCount(4);
   await press(page, 'Blow the whistle');
   await until(page, (s) => s.phase === 'fight');
-  await fast(page, 5);
+  await fast(page, 8);
   let mine = 0;
   await expect
     .poll(
@@ -43,6 +43,22 @@ test('two people at one keyboard have one half each', async ({ context }) => {
   await page.keyboard.down('ArrowLeft');
   await expect.poll(async () => (await at())[0]! - a!, { intervals: [50] }).toBeGreaterThan(1);
   await expect.poll(async () => (await at())[1]! - b!, { intervals: [50] }).toBeLessThan(-1);
+});
+
+test('the mouse shoves, throws and catches', async ({ context }) => {
+  const page = await enter(context, '/', { bots: 1 });
+  await press(page, 'Play');
+  await press(page, 'Blow the whistle');
+  await until(page, (s) => s.phase === 'fight');
+  const me = () => page.evaluate(() => ({ ...window.game.state!.players[0]! }));
+  await page.mouse.move(400, 200);
+  await page.mouse.down();
+  // Without a ball it is a shove, with one it is the start of a throw
+  await expect
+    .poll(async () => (await me()).shoveWait + (await me()).charge, { intervals: [16] })
+    .toBeGreaterThan(0);
+  await page.mouse.down({ button: 'right' });
+  await expect.poll(async () => (await me()).catchWait, { intervals: [16] }).toBeGreaterThan(0);
 });
 
 test('thumbs on a phone run, jump and throw', async ({ browser }) => {

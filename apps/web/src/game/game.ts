@@ -333,8 +333,11 @@ export class Game {
   #join(room: Room) {
     this.#room = room;
     room.onState = (state) => {
-      // Somebody who left the match: the computer plays on
+      const stopped = this.view.room?.playing && !state.playing;
       this.#set({ room: { ...state, seats: [...state.seats] } });
+      // The host has stopped the match before its end
+      if (stopped && !room.hosting && this.view.screen === 'match' && this.state?.phase !== 'end')
+        this.backToLobby();
     };
     room.onStart = (s) => this.#begin(s);
     room.onPacket = (from, p) => this.#session?.receive(from, p);

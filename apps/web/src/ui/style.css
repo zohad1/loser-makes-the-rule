@@ -61,8 +61,13 @@ body {
   position: absolute;
   inset: 0;
 }
+/* Clicks beside the buttons are throws */
+#root {
+  pointer-events: none;
+}
 .ui,
 .broken {
+  pointer-events: auto;
   font: 600 max(9px, 1.3cqw) / 1.25 var(--sign);
 }
 .ui.match,

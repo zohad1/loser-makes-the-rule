@@ -102,9 +102,11 @@ export function Match({ game, view }: { game: Game; view: View }) {
               Back to the hall
             </Tape>
             <Tape onClick={() => game.settings(true)}>Settings</Tape>
-            {view.room?.host === view.me
-              ? !view.code && <Tape onClick={() => game.backToLobby()}>Stop the match</Tape>
-              : null}
+            {view.room?.host === view.me && (
+              <Tape onClick={() => game.backToLobby()}>
+                {view.code ? 'Stop the match for everybody' : 'Stop the match'}
+              </Tape>
+            )}
             <Tape onClick={() => game.go('title')}>Go home</Tape>
           </div>
         </div>

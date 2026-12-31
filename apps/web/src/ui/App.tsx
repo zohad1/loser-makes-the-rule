@@ -275,9 +275,10 @@ function Result({ game, view }: { game: Game; view: View }) {
         ) : (
           <>
             <p className="wait">The host decides about the next match</p>
-            <Tape first onClick={() => game.go('title')}>
-              Go home
+            <Tape first onClick={() => game.backToLobby()}>
+              Back to the bench
             </Tape>
+            <Tape onClick={() => game.go('title')}>Go home</Tape>
           </>
         )}
       </div>

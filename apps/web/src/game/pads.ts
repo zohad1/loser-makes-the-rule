@@ -116,6 +116,8 @@ export class Pads {
       if (e.pointerType !== 'mouse') return;
       this.#mouse.x = e.clientX;
       this.#mouse.y = e.clientY;
+      // A second button while the first is down arrives as a movement
+      if (this.#mouse.buttons) this.#mouse.buttons = e.buttons;
     });
     canvas.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse') this.#mouse.buttons = e.buttons;
