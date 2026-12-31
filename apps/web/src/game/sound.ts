@@ -28,7 +28,17 @@ export class Sound {
     const press = ctx.createDynamicsCompressor();
     press.threshold.value = -14;
     press.ratio.value = 5;
-    press.connect(ctx.destination);
+    // A limiter at the end, so that many sounds at once do not clip. The gain takes back the
+    // loudness that the browser adds by itself after a compressor.
+    const limit = ctx.createDynamicsCompressor();
+    limit.threshold.value = -4;
+    limit.knee.value = 0;
+    limit.ratio.value = 20;
+    limit.attack.value = 0.001;
+    limit.release.value = 0.08;
+    const end = ctx.createGain();
+    end.gain.value = 0.76;
+    press.connect(limit).connect(end).connect(ctx.destination);
     this.#out = ctx.createGain();
     // Measured in a match: -28 dB without this, and other games on the web are at about -20
     this.#out.gain.value = 2.2;
