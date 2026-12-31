@@ -12,7 +12,7 @@ test('a whole match alone: lose, write a rule, get experience and keep it', asyn
   await expect
     .poll(
       async () => {
-        if (await write(page)) mine++;
+        if (await write(page, true)) mine++;
         return (await see(page)).screen;
       },
       { timeout: test.info().timeout - 5000, intervals: [60] },
