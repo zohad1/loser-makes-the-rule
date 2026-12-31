@@ -58,18 +58,27 @@ test('the host stops the match, and everybody is back on the bench', async ({ co
   await Promise.all([host, guest].map((p) => until(p, (s) => s.phase === 'fight')));
 });
 
-test('the computer plays on for a friend who leaves', async ({ context }) => {
-  const { host, guest } = await together(context);
-  await press(host, 'Blow the whistle');
-  await until(guest, (s) => s.phase === 'fight');
-  await guest.close();
-  const x = () => host.evaluate(() => window.game.state!.players[1]!.x);
-  const from = await x();
-  await expect
-    .poll(async () => Math.abs((await x()) - from), { timeout: 40_000, intervals: [50] })
-    .toBeGreaterThan(1);
-  expect((await see(host)).screen).toBe('match');
-});
+for (const how of ['leaves', 'is gone without a word'])
+  test(`the computer plays on for a friend who ${how}`, async ({ context }) => {
+    // This keeps the page from saying goodbye, like a browser that crashes
+    if (how !== 'leaves')
+      await context.addInitScript(() =>
+        addEventListener('pagehide', (e) => e.stopImmediatePropagation()),
+      );
+    const { host, guest } = await together(context);
+    await press(host, 'Blow the whistle');
+    await until(guest, (s) => s.phase === 'fight');
+    await guest.close();
+    const x = () => host.evaluate(() => window.game.state!.players[1]!.x);
+    const from = await x();
+    await expect
+      .poll(async () => Math.abs((await x()) - from), {
+        timeout: process.env.CI ? 60_000 : 20_000,
+        intervals: [50],
+      })
+      .toBeGreaterThan(1);
+    expect((await see(host)).screen).toBe('match');
+  });
 
 test('somebody who comes late watches, and hears when the host goes home', async ({ context }) => {
   const { host, code } = await together(context);
