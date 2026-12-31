@@ -11,6 +11,8 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource/barlow-semi-condensed": "^6.0.2",
+    "@fontsource/caveat-brush": "^6.0.1",
     "@loser/net": "^0.1.0",
     "@loser/render": "^0.1.0",
     "@loser/sim": "^0.1.0",
