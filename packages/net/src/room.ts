@@ -77,6 +77,9 @@ interface Friend {
   in: OrderIn;
   /** For how many milliseconds nothing came. */
   silent: number;
+  /** There was a direct line, and now there is none. */
+  broken: boolean;
+  direct: boolean;
   relayed: number;
 }
 export interface RoomOptions {
@@ -94,6 +97,11 @@ export interface RoomOptions {
 const ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
 /** Over the meeting point packets go out less often, because it counts every message. */
 const RELAY_MS = 115;
+/**
+ * With a broken line a friend still talks over the meeting point. Who is silent there too for this
+ * long has most likely closed the page without a word.
+ */
+const BROKEN_MS = 8000;
 
 const number = (v: unknown, most: number) =>
   Math.max(0, Math.min(most, Math.floor(Number(v) || 0)));
@@ -255,7 +263,15 @@ export class Room {
   #friend(id: string): Friend {
     const old = this.#friends.get(id);
     if (old) return old;
-    const f: Friend = { id, out: new OrderOut(), in: new OrderIn(), silent: 0, relayed: 0 };
+    const f: Friend = {
+      id,
+      out: new OrderOut(),
+      in: new OrderIn(),
+      silent: 0,
+      broken: false,
+      direct: false,
+      relayed: 0,
+    };
     this.#friends.set(id, f);
     if (this.#o.direct !== false) this.#connect(f);
     return f;
@@ -267,7 +283,11 @@ export class Room {
       send: (h) => this.#post(f.id, { t: 'peer', h }),
       onData: (_, text) => this.#read(f, text),
       onTrack: (s) => this.onStream(f.id, s),
-      onOpen: () => this.onState(this.state),
+      onOpen: (open) => {
+        f.broken = f.direct && !open;
+        f.direct ||= open;
+        this.onState(this.state);
+      },
     });
     f.peer.voice(this.#track);
   }
@@ -403,7 +423,7 @@ export class Room {
     for (const f of [...this.#friends.values()]) {
       this.#push(f, 'sure', { alive: f.out.last });
       f.silent += awake;
-      if (f.silent < (this.#o.patience ?? 30_000)) continue;
+      if (f.silent < (f.broken ? BROKEN_MS : (this.#o.patience ?? 30_000))) continue;
       if (f.id === this.state.host) return this.close('The connection to the host is lost.');
       if (this.hosting) this.#leave(f.id);
     }

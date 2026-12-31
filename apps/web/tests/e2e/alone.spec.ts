@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { enter, fast, press, see, until, write } from './hall.ts';
+import { enter, fast, press, see, until, watch, write } from './hall.ts';
 
 test('a whole match alone: lose, write a rule, get experience and keep it', async ({ context }) => {
   const page = await enter(context, '/', { goal: 3, bots: 3 });
@@ -12,7 +12,7 @@ test('a whole match alone: lose, write a rule, get experience and keep it', asyn
   await expect
     .poll(
       async () => {
-        if (await write(page)) mine++;
+        if (await write(page, true)) mine++;
         return (await see(page)).screen;
       },
       { timeout: test.info().timeout - 5000, intervals: [60] },
@@ -50,15 +50,19 @@ test('the mouse shoves, throws and catches', async ({ context }) => {
   await press(page, 'Play');
   await press(page, 'Blow the whistle');
   await until(page, (s) => s.phase === 'fight');
-  const me = () => page.evaluate(() => ({ ...window.game.state!.players[0]! }));
+  const most = await watch(page);
+  // Somebody who is hit in this moment cannot do anything, so one more click is allowed
+  const hold = (button: 'left' | 'right', works: () => Promise<number>) =>
+    expect(async () => {
+      await page.mouse.up({ button });
+      await page.mouse.down({ button });
+      await expect.poll(works, { timeout: 5000 }).toBeGreaterThan(0);
+    }).toPass();
   await page.mouse.move(400, 200);
-  await page.mouse.down();
   // Without a ball it is a shove, with one it is the start of a throw
-  await expect
-    .poll(async () => (await me()).shoveWait + (await me()).charge, { intervals: [16] })
-    .toBeGreaterThan(0);
-  await page.mouse.down({ button: 'right' });
-  await expect.poll(async () => (await me()).catchWait, { intervals: [16] }).toBeGreaterThan(0);
+  await hold('left', async () => (await most('shoveWait')) + (await most('charge')));
+  // The left button stays down
+  await hold('right', () => most('catchWait'));
 });
 
 test('thumbs on a phone run, jump and throw', async ({ browser }) => {
@@ -80,8 +84,9 @@ test('thumbs on a phone run, jump and throw', async ({ browser }) => {
   await finger('touchStart', '.stick', 0.45);
   await expect.poll(async () => (await me()).x - from, { intervals: [50] }).toBeGreaterThan(1);
   await finger('touchEnd', '.stick');
+  const most = await watch(page);
   await finger('touchStart', '.jump');
-  await expect.poll(async () => (await me()).vy, { intervals: [16] }).toBeGreaterThan(1);
+  await expect.poll(() => most('vy')).toBeGreaterThan(1);
   await finger('touchEnd', '.jump');
   await context.close();
 });
@@ -104,15 +109,16 @@ test('a gamepad is enough to start, to play and to stop', async ({ context }) =>
   const push = async (button: number) => {
     for (const on of [true, false]) {
       await page.evaluate(
-        ([b, o]) => {
+        async ([b, o]) => {
           const p = (
             window as unknown as { pad: { buttons: { pressed: boolean; value: number }[] } }
           ).pad;
           Object.assign(p.buttons[b as number]!, { pressed: o, value: +(o as boolean) });
+          // The game reads a gamepad once per picture
+          for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
         },
         [button, on] as const,
       );
-      await page.waitForTimeout(process.env.CI ? 700 : 80);
     }
   };
   await push(0);
