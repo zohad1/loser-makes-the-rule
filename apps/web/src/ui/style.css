@@ -189,6 +189,7 @@ ol {
 .pitch {
   margin: 1.2cqw 0 2.2cqw 0.6cqw;
   max-width: 24em;
+  text-wrap: balance;
   font-size: 1.36em;
 }
 .title nav {

@@ -384,7 +384,7 @@ export class Scene {
   #board(s: State, on: number) {
     const p = this.#parts;
     p.box(14, 12.9, 1.98, 1.3, 0.12, { color: INK });
-    p.box(14, 12.9, 1.9, 1.22, 0.08, { color: rgb('#2b2833'), rough: 0.5 });
+    p.box(14, 12.9, 1.9, 1.22, 0.08, { color: rgb('#2b2833'), rough: 0.94 });
     const power = 2.4 * Math.max(0.5, on);
     const late = s.phase === 'fight' && s.clock > FIGHT;
     const left =
