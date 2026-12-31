@@ -10,6 +10,7 @@ const n = (k: string, d: number) => Number(q.get(k) ?? d);
 await Ink.fonts();
 const t0 = performance.now();
 const scene = new Scene(canvas, (q.get('q') as Quality) ?? 'high');
+await scene.stage.ready();
 const crew = n('crew', 4);
 let s: State = create({
   seed: n('seed', 3),

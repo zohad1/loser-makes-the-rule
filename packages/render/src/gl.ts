@@ -21,6 +21,12 @@ export class Program {
     gl.linkProgram(p);
     this.handle = p;
   }
+  /** Is the driver done? Without the extension only `check` knows, and that waits. */
+  get compiled() {
+    const { gl, handle } = this;
+    const side = gl.getExtension('KHR_parallel_shader_compile');
+    return !side || !!gl.getProgramParameter(handle, side.COMPLETION_STATUS_KHR);
+  }
   /** Asks only at the end, so that the driver can compile everything side by side. */
   check() {
     const { gl, handle } = this;
@@ -96,6 +102,23 @@ export class Texture {
     gl.bindTexture(gl.TEXTURE_2D, this.handle);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
     gl.generateMipmap(gl.TEXTURE_2D);
+  }
+  /** Random numbers that repeat without a seam, the same on every computer. */
+  dice(size: number) {
+    const { gl } = this;
+    const data = new Uint8Array(size * size * 4);
+    let s = 7;
+    for (let i = 0; i < data.length; i++) {
+      s = Math.imul(s ^ (s >>> 15), 0x2c1b3c6d) + 0x9e3779b9;
+      s ^= s >>> 12;
+      data[i] = s >>> 24;
+    }
+    this.w = size;
+    this.h = size;
+    gl.bindTexture(gl.TEXTURE_2D, this.handle);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
   }
   shrink() {
     this.gl.bindTexture(this.gl.TEXTURE_2D, this.handle);

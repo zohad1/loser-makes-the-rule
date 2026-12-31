@@ -92,6 +92,7 @@ export class Stage {
   readonly #bloom: Target[];
   readonly #ink: Texture;
   readonly #empty: WebGLVertexArrayObject;
+  readonly #grain: Texture;
   #wall?: Shapes;
   #stale = true;
 
@@ -120,7 +121,6 @@ export class Stage {
       up: screen(UP_FRAG),
       final: screen(FINAL_FRAG),
     };
-    for (const p of Object.values(this.#p)) p.check();
     const t = (f: 'rgba8' | 'rgba16f' | 'rg16f', o = {}) => new Texture(gl, f, o);
     this.#parts = new ShapeBuffer(gl);
     this.#back = new Target(gl, [
@@ -140,7 +140,16 @@ export class Stage {
     this.#bloom = Array.from({ length: 5 }, () => new Target(gl, [t('rgba16f')]));
     this.#ink = t('rgba8', { mips: true });
     this.#ink.size(4, 4);
+    this.#grain = t('rgba8');
+    this.#grain.dice(256);
     this.#empty = gl.createVertexArray()!;
+  }
+
+  /** Waits for the driver while the page goes on. Throws what the driver does not like. */
+  async ready() {
+    const all = Object.values(this.#p);
+    while (!all.every((p) => p.compiled)) await new Promise((ok) => setTimeout(ok, 30));
+    for (const p of all) p.check();
   }
 
   /** Writing and pictures for the "sheet" parts. */
@@ -171,6 +180,7 @@ export class Stage {
   #draw(program: Program, to: Target, view: readonly number[], time: number, more = {}) {
     program.use({
       ink: this.#ink,
+      grain: this.#grain,
       inkSize: [this.#ink.w, this.#ink.h],
       px: view[2]! / to.maps[0]!.w,
       time,

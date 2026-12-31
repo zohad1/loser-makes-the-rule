@@ -6,6 +6,17 @@ float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
 float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*noise(p); p=mat2(1.6,1.2,-1.2,1.6)*p; a*=.5; } return s; }
 `;
 
+/**
+ * The same noise with its random numbers in a texture. The materials use noise about sixty times,
+ * and the compiler writes every use out in full: with this it needs a tenth of the time.
+ */
+const GRAIN = `
+uniform sampler2D grain;
+float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return textureLod(grain,(i+f+.5)/256.,0.).r; }
+float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*noise(p); p=mat2(1.6,1.2,-1.2,1.6)*p; a*=.5; } return s; }
+`;
+
 export const SCREEN = `
 out vec2 uv;
 void main(){ vec2 p=vec2(float(gl_VertexID&1),float(gl_VertexID>>1))*2.; uv=p; gl_Position=vec4(p*2.-1.,0.,1.); }`;
@@ -25,13 +36,8 @@ void main(){
 }`;
 
 /** One shader for every part: a signed distance, a normal and a material. */
-const SHAPE_BODY = `
-in vec2 q; in vec2 w; flat in vec2 h; flat in vec4 turn; flat in vec4 param; flat in vec4 color; flat in vec4 look; flat in vec3 color2;
-uniform float px; uniform float time; uniform sampler2D ink; uniform vec2 inkSize;
-${NOISE}
-vec3 spin(vec4 r, vec3 v){ return v+2.*cross(r.xyz,cross(r.xyz,v)+r.w*v); }
-float line(float d, float half_, float aa){ return 1.-smoothstep(half_-aa,half_+aa,abs(d)); }
-
+/** Paint of the balls and flat materials. */
+const DETAIL = `
 const float G=.5257311, H=.8506508, P=.5773503, Q=.3568221, R=.9341724;
 void hex(vec3 n, out float five, out float seam){
   vec3 a=abs(n); five=max(max(dot(a,vec3(0.,G,H)),dot(a,vec3(G,H,0.))),dot(a,vec3(H,0.,G)));
@@ -93,6 +99,21 @@ void cover(int id, vec2 p, inout vec3 c, inout vec2 bump, inout float rough, ino
   else if(id==10){ // cloth
     vec2 g=p*26.; float n=.5+.5*sin(g.x*3.1)*sin(g.y*3.1); c*=.86+.18*n; bump+=vec2(cos(g.x*3.1),cos(g.y*3.1))*.09; rough=.95; }
 }
+`;
+const PLAIN = `
+void paint(int id, vec3 n, float aa, inout vec3 c, inout vec3 bump, inout float rough, inout float metal){ if(id!=11&&id!=0) c=vec3(.4); }
+void cover(int id, vec2 p, inout vec3 c, inout vec2 bump, inout float rough, inout float metal){}
+`;
+
+/** `detail` is off for the light field, which is too small to see patterns. */
+const shape = (detail: boolean) => `
+in vec2 q; in vec2 w; flat in vec2 h; flat in vec4 turn; flat in vec4 param; flat in vec4 color; flat in vec4 look; flat in vec3 color2;
+uniform float px; uniform float time; uniform sampler2D ink; uniform vec2 inkSize;
+${GRAIN}
+vec3 spin(vec4 r, vec3 v){ return v+2.*cross(r.xyz,cross(r.xyz,v)+r.w*v); }
+float line(float d, float half_, float aa){ return 1.-smoothstep(half_-aa,half_+aa,abs(d)); }
+
+${detail ? DETAIL : PLAIN}
 struct Surface { float a; vec3 c; vec3 n; float rough; float metal; vec3 light; };
 Surface surface(){
   int kind=int(turn.z+.5), id=int(turn.w+.5);
@@ -125,7 +146,7 @@ Surface surface(){
   s.a=color.a*clamp(.5-d/px,0.,1.); s.light=(id==0||kind!=1?color.rgb:s.c)*look.z; return s;
 }`;
 
-export const SHAPE_FRAG = `${SHAPE_BODY}
+export const SHAPE_FRAG = `${shape(true)}
 layout(location=0) out vec4 oColor; layout(location=1) out vec4 oNormal; layout(location=2) out vec4 oLight;
 void main(){ Surface s=surface(); if(s.a<=0.&&look.z<=0.) discard;
   float t=int(turn.z+.5)==4?1.:s.a;
@@ -133,7 +154,7 @@ void main(){ Surface s=surface(); if(s.a<=0.&&look.z<=0.) discard;
   oLight=vec4(s.light*t*.125,s.a); }`;
 
 /** The same parts, small: what blocks light and what gives light. */
-export const BLOCK_FRAG = `${SHAPE_BODY}
+export const BLOCK_FRAG = `${shape(false)}
 uniform sampler2D before; uniform vec2 room; uniform float bounce;
 out vec4 o;
 void main(){ Surface s=surface(); if(int(turn.z+.5)==4) discard; if(s.a<=0.) discard;
