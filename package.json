@@ -5,8 +5,13 @@
   "description": "A 2D party brawler for 1 to 4 players in the browser. Twenty seconds of dodgeball, then the loser writes a new rule for everybody.",
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=22.18" },
-  "workspaces": ["packages/*", "apps/*"],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
     "dev": "npm run dev -w apps/web",
     "build": "npm run build -w apps/web",
