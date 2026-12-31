@@ -65,7 +65,10 @@ export function Match({ game, view }: { game: Game; view: View }) {
         </div>
       )}
       {m.phase === 'rule' && m.winner >= 0 && (
-        <div className="point" style={{ color: COLORS[m.winner] }}>
+        <div
+          className={`point ${writing && mine ? 'above' : ''}`}
+          style={{ color: COLORS[m.winner] }}
+        >
           {m.mine.includes(m.winner) && alone
             ? 'Your point'
             : `Point for ${m.seats[m.winner]?.name}`}
