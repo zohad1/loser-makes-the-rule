@@ -3,10 +3,19 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#17121c" />
+    <meta
+      name="description"
+      content="Dodgeball for up to four friends in the browser. Whoever goes out first writes the next rule for everybody."
+    />
     <title>Loser Makes the Rule</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="stage">
+      <canvas></canvas>
+      <div id="root"></div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
