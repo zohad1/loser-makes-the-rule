@@ -247,6 +247,10 @@ export class Game {
     }
     this.#set({ saved: this.view.saved + 1 });
   }
+  /** The match as it is now, for the tests. */
+  get state(): State | undefined {
+    return this.#session?.state;
+  }
   get level() {
     return levelOf(save.xp);
   }
