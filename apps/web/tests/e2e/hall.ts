@@ -4,6 +4,7 @@ import type { Game } from '../../src/game/game.ts';
 declare global {
   interface Window {
     game: Game;
+    peaks: Record<string, number>;
   }
 }
 
@@ -22,6 +23,15 @@ export async function enter(context: BrowserContext, path = '/', save: object = 
     },
     { quality: 'low', ...save },
   );
+  // SLOW=600 makes every picture take that many milliseconds, like the machines on GitHub
+  if (process.env.SLOW)
+    await page.addInitScript((ms) => {
+      const wait = () => {
+        for (const end = performance.now() + ms; performance.now() < end; );
+        requestAnimationFrame(wait);
+      };
+      requestAnimationFrame(wait);
+    }, Number(process.env.SLOW));
   await page.goto(path);
   await page.waitForFunction(() => window.game);
   return page;
@@ -65,6 +75,22 @@ export async function write(page: Page, calm = false) {
   } finally {
     if (calm) await fast(page, speed);
   }
+}
+/**
+ * Remembers the highest values of the first player, looking after every picture. A shove is over
+ * after 26 ticks, and a slow machine may need longer than that to answer one question.
+ */
+export async function watch(page: Page) {
+  await page.evaluate(() => {
+    window.peaks = {};
+    const look = () => {
+      for (const [k, v] of Object.entries(window.game.state?.players[0] ?? {}))
+        if (typeof v === 'number') window.peaks[k] = Math.max(window.peaks[k] ?? v, v);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  return (key: string) => page.evaluate((k) => window.peaks[k] ?? 0, key);
 }
 export const fast = (page: Page, speed: number) =>
   page.evaluate((s) => {
