@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { Room, type Seat, type Signal } from '../src/index.ts';
 
 type Envelope = { to: string };
@@ -52,6 +52,7 @@ const room = (signal: Signal, me: string, seats: Seat[], more = {}) => {
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 afterEach(() => {
   for (const r of open.splice(0)) r.close();
+  vi.useRealTimers();
 });
 
 test('friends take the seats of computer players, people keep theirs', async () => {
@@ -86,16 +87,29 @@ test('a guest cannot dress up as the host or as a computer', async () => {
 });
 
 test('nothing gets lost on the sure lane, and it stays in order', async () => {
-  const at = meeting((n) => n % 3 === 1);
-  const host = room(at(), 'host', [seat('Ann')]);
-  const a = room(at(), 'a', [seat('Bo')]);
-  await a.open();
-  const got: number[] = [];
-  a.onWave = (_, n) => got.push(n);
-  for (let i = 0; i < 12; i++) host.tellAll({ k: 'wave', seat: 0, n: i });
-  await expect.poll(() => got.length, { timeout: 8000 }).toBe(12);
-  expect(got).toEqual(Array.from({ length: 12 }, (_, i) => i));
-}, 10_000);
+  // Simulated time. The loss is random, because one with a rhythm can hit the same message forever.
+  vi.useFakeTimers();
+  for (let seed = 1; seed <= 100; seed++) {
+    let x = seed * 7919;
+    const at = meeting(() => {
+      x = (x * 48271) % 2147483647;
+      return x / 2147483647 < 1 / 3;
+    });
+    const host = room(at(), 'host', [seat('Ann')]);
+    const a = room(at(), 'a', [seat('Bo')]);
+    const joined = a.open();
+    await vi.advanceTimersByTimeAsync(10);
+    await joined;
+    const got: number[] = [];
+    a.onWave = (_, n) => got.push(n);
+    for (let i = 0; i < 12; i++) host.tellAll({ k: 'wave', seat: 0, n: i });
+    for (let s = 0; s < 60 && got.length < 12; s++) await vi.advanceTimersByTimeAsync(1000);
+    expect(got, `seed ${seed}`).toEqual(Array.from({ length: 12 }, (_, i) => i));
+    host.close();
+    a.close();
+    await vi.advanceTimersByTimeAsync(400);
+  }
+});
 
 test('who stays silent has to go', async () => {
   const at = meeting();
